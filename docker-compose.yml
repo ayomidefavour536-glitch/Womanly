@@ -1,0 +1,15 @@
+services:
+  womanly:
+    build: .
+    container_name: womanly
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - AUTH_DIR=/app/data/auth_info
+    ports:
+      - "3000:3000"
+    volumes:
+      - womanly_data:/app/data
+
+volumes:
+  womanly_data:
