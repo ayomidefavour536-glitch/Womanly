@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Womanly Dashboard</title>
+  <style>
+    :root { --bg:#faf5ff; --card:#fff; --text:#2d1b3d; --muted:#7a6a8a; --primary:#9333ea; --ok:#16a34a; --warn:#d97706; --bad:#dc2626; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#1a1022; --card:#26172f; --text:#f3e8ff; --muted:#b9a5c9; }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+           background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; padding:16px; }
+    .card { background:var(--card); width:100%; max-width:400px; border-radius:20px; padding:28px; text-align:center;
+            box-shadow:0 10px 40px rgba(147,51,234,.15); }
+    h1 { margin:0 0 4px; color:var(--primary); font-size:28px; }
+    p.sub { margin:0 0 20px; color:var(--muted); font-size:14px; }
+    .badge { display:inline-block; padding:6px 14px; border-radius:999px; font-size:13px; font-weight:600; color:#fff; margin-bottom:18px; }
+    .qr { background:#fff; padding:10px; border-radius:12px; display:inline-block; }
+    .qr img { width:260px; height:260px; display:block; }
+    .hint { color:var(--muted); font-size:13px; margin-top:14px; line-height:1.5; }
+    button { margin-top:18px; padding:10px 20px; border:0; border-radius:10px; background:var(--bad); color:#fff; font-weight:600; cursor:pointer; }
+    .num { font-size:20px; font-weight:700; margin:8px 0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Womanly 💜</h1>
+    <p class="sub">WhatsApp Health Assistant</p>
+    <div id="badge" class="badge" style="background:var(--warn)">Starting…</div>
+    <div id="content"></div>
+  </div>
+
+  <script>
+    const badge = document.getElementById('badge');
+    const content = document.getElementById('content');
+
+    function setBadge(text, color) { badge.textContent = text; badge.style.background = color; }
+
+    async function refresh() {
+      try {
+        const r = await fetch('/api/status', { cache: 'no-store' });
+        const d = await r.json();
+
+        if (d.status === 'qr' && d.qr) {
+          setBadge('Waiting for scan', 'var(--warn)');
+          content.innerHTML = `
+            <div class="qr"><img src="${d.qr}" alt="QR code" /></div>
+            <p class="hint">Open WhatsApp → <b>Settings</b> → <b>Linked devices</b> → <b>Link a device</b>, then scan this code.</p>`;
+        } else if (d.status === 'connected') {
+          setBadge('Connected', 'var(--ok)');
+          content.innerHTML = `
+            <div class="num">+${d.user || ''}</div>
+            <p class="hint">Womanly is online and replying to messages.</p>
+            <button id="logout">Disconnect &amp; show new QR</button>`;
+          document.getElementById('logout').onclick = async () => {
+            if (!confirm('Disconnect this WhatsApp session?')) return;
+            await fetch('/api/logout', { method: 'POST' });
+          };
+        } else if (d.status === 'disconnected') {
+          setBadge('Reconnecting…', 'var(--bad)');
+          content.innerHTML = '<p class="hint">Connection lost. Trying to reconnect…</p>';
+        } else {
+          setBadge('Starting…', 'var(--warn)');
+          content.innerHTML = '<p class="hint">Generating QR code…</p>';
+        }
+      } catch {
+        setBadge('Server unreachable', 'var(--bad)');
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 2500);
+  </script>
+</body>
+</html>
