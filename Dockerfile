@@ -3,15 +3,20 @@ FROM node:20-alpine
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm install --omit=dev && npm cache clean --force
+
+# git is required because Baileys pulls a dependency from GitHub
+RUN apk add --no-cache --virtual .build-deps git \
+    && npm install --omit=dev \
+    && npm cache clean --force \
+    && apk del .build-deps
 
 COPY . .
 
 ENV NODE_ENV=production \
-    PORT=3000 \
-    AUTH_DIR=/app/data/auth_info
+    PORT=3000
 
-# WhatsApp session lives here, mount a persistent volume on this path
+# WhatsApp session is saved in /app/data/auth_info (default in config.js).
+# Mount a persistent volume on /app/data
 VOLUME ["/app/data"]
 
 EXPOSE 3000
